@@ -1,6 +1,6 @@
 // React functional component for the main index page
 // Purpose: Showcase all custom components with example usage
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
@@ -12,43 +12,53 @@ import { SearchInput } from './components/SearchInput';
 import { ReportCard } from './components/ReportCard';
 import { ChatSidecar } from './components/ChatSidecar';
 
-const reports = [
-  {
-    title: 'Microsoft 365 Copilot adoption',
-    author: 'Viva Insights',
-    updated: '2 min ago',
-    description: 'Accelerate adoption and help people transform their work with Microsoft 365 Copilot.',
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#E0E7FF"/><rect x="8" y="8" width="16" height="16" rx="4" fill="#C7D2FE"/><path d="M12 20h8M16 12v8" stroke="#7C3AED" strokeWidth="2" strokeLinecap="round"/></svg>
-    ),
-  },
-  {
-    title: 'M365 Copilot impact FY25',
-    author: 'Aadi Kapoor',
-    updated: '4 hours ago',
-    description: 'Measure the impact Microsoft 365 Copilot on your organization',
-    savedBy: '4 hours ago',
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#F3E8FF"/><polygon points="16,8 24,24 8,24" fill="#A78BFA"/><polygon points="16,12 21,22 11,22" fill="#C4B5FD"/></svg>
-    ),
-  },
-  {
-    title: 'Sales agent adoption Contoso',
-    author: 'Allan Munger',
-    updated: 'yesterday',
-    description: 'Explore the adoption of custom agents and their impact on business outcomes.',
-    icon: (
-      <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#F3E8FF"/><path d="M16 10a6 6 0 100 12 6 6 0 000-12z" fill="#A78BFA"/><circle cx="16" cy="16" r="3" fill="#C4B5FD"/></svg>
-    ),
-  },
-];
-
+// Icon components for reports
+const reportIcons = {
+  chart: (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#E0E7FF"/><rect x="8" y="8" width="16" height="16" rx="4" fill="#C7D2FE"/><path d="M12 20h8M16 12v8" stroke="#7C3AED" strokeWidth="2" strokeLinecap="round"/></svg>
+  ),
+  impact: (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#F3E8FF"/><polygon points="16,8 24,24 8,24" fill="#A78BFA"/><polygon points="16,12 21,22 11,22" fill="#C4B5FD"/></svg>
+  ),
+  sales: (
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="10" fill="#F3E8FF"/><path d="M16 10a6 6 0 100 12 6 6 0 000-12z" fill="#A78BFA"/><circle cx="16" cy="16" r="3" fill="#C4B5FD"/></svg>
+  ),
+};
 
 export default function IndexPage() {
   const [search, setSearch] = useState('');
   const [activeSection, setActiveSection] = useState('Copilot dashboard');
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
-  const filteredReports = reports.filter(r => r.title.toLowerCase().includes(search.toLowerCase()));
+
+  // Fetch reports from database
+  useEffect(() => {
+    if (activeSection === 'Reports') {
+      fetchReports();
+    }
+  }, [activeSection]);
+
+  const fetchReports = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/reports');
+      if (!response.ok) throw new Error('Failed to fetch reports');
+      const data = await response.json();
+      setReports(data);
+    } catch (err) {
+      console.error('Error fetching reports:', err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredReports = reports.filter(r => 
+    r.title.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-tr from-indigo-50 via-white to-purple-50 flex flex-col" style={{fontFamily:'Segoe UI, Arial, sans-serif'}}>
@@ -66,13 +76,37 @@ export default function IndexPage() {
                 <TabBar />
                 <SearchInput value={search} onChange={setSearch} />
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8 w-full max-w-[1200px] mx-auto">
-                {filteredReports.map((report, i) => (
-                  <div className="flex" key={i}>
-                    <ReportCard {...report} onView={() => alert('View report: ' + report.title)} className="flex-1 w-full min-w-0" />
-                  </div>
-                ))}
-              </div>
+              
+              {loading && (
+                <div className="text-center py-8">
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                  <p className="mt-2 text-gray-600">Loading reports...</p>
+                </div>
+              )}
+              
+              {error && (
+                <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                  Error: {error}
+                </div>
+              )}
+              
+              {!loading && !error && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8 w-full max-w-[1200px] mx-auto">
+                  {filteredReports.map((report) => (
+                    <div className="flex" key={report.id}>
+                      <ReportCard 
+                        title={report.title}
+                        author={report.author}
+                        updated={report.updated}
+                        description={report.description}
+                        icon={reportIcons[report.icon] || reportIcons.chart}
+                        onView={() => alert('View report: ' + report.title)} 
+                        className="flex-1 w-full min-w-0" 
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </>
           )}
         </main>

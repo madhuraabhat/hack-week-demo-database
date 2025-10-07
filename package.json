@@ -8,7 +8,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@azure/identity": "^4.12.0",
     "ai": "^3.4.0",
+    "better-sqlite3": "^12.4.1",
+    "dotenv": "^17.2.3",
+    "mssql": "^12.0.0",
     "openai-edge": "^1.2.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
